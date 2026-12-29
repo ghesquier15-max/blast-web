@@ -31,6 +31,10 @@ button,input{font:inherit}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(#09090Aee,#09090Acc);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .brand img{height:30px;width:auto;display:block}
 header .sp{flex:1}
+nav{position:sticky;top:57px;z-index:4;display:flex;gap:6px;padding:8px 16px;background:#09090Aee;border-bottom:1px solid var(--line);max-width:760px;margin:0 auto}
+nav button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-weight:700}
+nav button.on{background:var(--red);border-color:var(--red);color:#fff}
+nav b{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#fff;color:var(--red);font-size:12px;margin-left:4px}
 header button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:8px 12px;min-height:40px}
 main{max-width:760px;margin:0 auto;padding:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
@@ -49,6 +53,7 @@ main{max-width:760px;margin:0 auto;padding:16px}
 .tabs button.on{background:var(--red);color:#fff;border-color:var(--red)}
 </style>
 <header><div class="brand"><img src="logo.png" alt="BLAST"></div><div class="sp"></div><button id="reload" hidden>Actualiser</button><button id="out" hidden>Déconnexion</button></header>
+<nav id="nav" hidden><button data-t="home" class="on">Accueil</button><button data-t="chat">Discussion <b id="unread" hidden></b></button></nav>
 <main id="app"><div class="card"><p class="muted">Chargement…</p></div></main>
 
 <style>
@@ -64,6 +69,16 @@ main{max-width:760px;margin:0 auto;padding:16px}
 .infos{white-space:pre-wrap;color:var(--fg)}
 .fdr{font-size:14px;margin-top:8px;max-height:60vh;overflow:auto;padding:10px;border-radius:10px;background:var(--panel2)}
 .addr{margin-top:12px}
+.msgs{display:flex;flex-direction:column;gap:6px;padding-bottom:90px}
+.m{max-width:82%;padding:8px 12px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);align-self:flex-start;overflow-wrap:anywhere}
+.m.me{align-self:flex-end;background:var(--red);border-color:var(--red);color:#fff}
+.m .who{font-size:12px;font-weight:700;color:var(--redhi)}.m.me .who{display:none}
+.m .t{font-size:11px;opacity:.7;text-align:right}
+.m .rep{font-size:12px;opacity:.75;border-left:2px solid currentColor;padding-left:6px;margin-bottom:4px}
+.m img{max-width:100%;border-radius:8px;display:block;margin-top:4px}
+.day{align-self:center;font-size:12px;color:var(--dim);margin:8px 0}
+.compose{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#09090Af2;border-top:1px solid var(--line)}
+.compose textarea{flex:1;resize:none;font:16px/1.4 Inter,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);max-height:120px}
 summary{cursor:pointer}
 </style>
 
@@ -81,7 +96,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':
 let timer = null, live = null, liveT = null;
 
 function loginView(mode = 'in', msg = '') {
-  $('#out').hidden = true; $('#reload').hidden = true;
+  $('#out').hidden = true; $('#reload').hidden = true; $('#nav').hidden = true;
   app.innerHTML = `
   <div class="card">
     <div class="tabs"><button id="tIn" class="${mode==='in'?'on':''}">Se connecter</button><button id="tUp" class="${mode==='up'?'on':''}">Créer un compte</button></div>
@@ -125,6 +140,7 @@ const fmtDate = (s) => { const d = s ? new Date(s) : null; return d && !isNaN(d)
 const driveId = (u) => (String(u).match(/[-\w]{25,}/) || [])[0];
 
 async function home(email) {
+  if (tab !== 'home') return;
   const { data: rows, error } = await sb.from('docs').select('key,data').eq('col', 'settings').in('key', ['modeusers', 'event', 'mode|' + email]);
   if (error) { app.innerHTML = `<div class="card"><p class="err">${esc(error.message)}</p></div>`; return; }
   const by = Object.fromEntries((rows || []).map((r) => [r.key, r.data || {}]));
@@ -175,8 +191,72 @@ function render(e) {
       <div class="tt">${rows.filter((r) => (r.stage || '') === st).map((r) => `<div class="h">${esc(r.s || '')}</div><div>${esc(r.artist || '')}</div>`).join('')}</div>`).join('')}</div>` : ''}
   ${e.infos ? `<div class="card"><h2>Infos</h2><div class="infos">${esc(e.infos)}</div></div>` : ''}
   ${docs.length ? `<div class="card"><h2>Documents</h2><div class="docs">${docs.map(([n, u]) => `<a class="doc" href="${esc(u)}">${esc(n)}<small>${driveId(u) ? 'Google Drive' : 'Lien'}</small></a>`).join('')}</div></div>` : ''}
-  <p class="dim" style="text-align:center">Lecture seule · synchronisé en temps réel · ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</p>`;
+  <p class="dim" style="text-align:center">Synchronisé en temps réel · ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</p>`;
 }
+
+// ---------- Discussion (salon Général, comme dans l'appli : collection « messages ») ----------
+let tab = 'home', meEmail = '', meName = '', msgs = [], seenAt = '';
+try { seenAt = localStorage.getItem('blast.chatseen') || ''; } catch (_) {}
+function myUid() {
+  let u = ''; try { u = localStorage.getItem('blast.uid') || ''; } catch (_) {}
+  if (!u) { u = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); try { localStorage.setItem('blast.uid', u); } catch (_) {} }
+  return u;
+}
+async function loadMsgs() {
+  const { data } = await sb.from('docs').select('data').eq('col', 'messages').order('updated_at', { ascending: false }).limit(400);
+  msgs = (data || []).map((r) => r.data || {}).filter((m) => !m.room && (m.text || m.photo)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+}
+function unread() {
+  const n = msgs.filter((m) => m.uid !== myUid() && m.from !== meName && String(m.at) > seenAt).length;
+  const b = $('#unread'); b.hidden = !n || tab === 'chat'; b.textContent = n > 99 ? '99+' : String(n);
+}
+const photoUrls = {};
+async function photo(name) {
+  if (photoUrls[name] !== undefined) return photoUrls[name];
+  const { data } = await sb.storage.from('photos').createSignedUrl(name, 3600);
+  return (photoUrls[name] = (data && data.signedUrl) || '');
+}
+async function chatView(keepText) {
+  if (tab !== 'chat') { unread(); return; }
+  const draft = keepText ?? ($('#txt') ? $('#txt').value : '');
+  const atBottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 80;
+  let day = '';
+  const html = msgs.map((m) => {
+    const d = new Date(m.at); const dl = isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    const sep = dl && dl !== day ? `<div class="day">${esc(dl)}</div>` : ''; day = dl || day;
+    const mine = m.uid === myUid() || (m.from === meName && meName);
+    return `${sep}<div class="m${mine ? ' me' : ''}"><div class="who">${esc(m.from || 'Équipe')}</div>
+      ${m.replyText ? `<div class="rep">${esc(m.replyFrom || '')} : ${esc(m.replyText)}</div>` : ''}
+      ${m.photo ? `<img data-p="${esc(m.photo)}" alt="Photo">` : ''}
+      ${m.text ? `<div>${esc(m.text)}</div>` : ''}
+      <div class="t">${isNaN(d) ? '' : d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div></div>`;
+  }).join('');
+  app.innerHTML = `<div class="msgs">${html || '<p class="muted">Aucun message pour l\'instant.</p>'}</div>
+    <form class="compose" id="cf"><textarea id="txt" rows="1" placeholder="Message à l'équipe"></textarea><button class="btn">Envoyer</button></form>`;
+  $('#txt').value = draft;
+  document.querySelectorAll('img[data-p]').forEach(async (im) => { const u = await photo(im.dataset.p); if (u) im.src = u; else im.replaceWith(document.createTextNode('📷 Photo')); });
+  if (atBottom || keepText !== undefined) window.scrollTo(0, document.body.scrollHeight);
+  const last = msgs.length ? String(msgs[msgs.length - 1].at) : '';
+  if (last > seenAt) { seenAt = last; try { localStorage.setItem('blast.chatseen', last); } catch (_) {} }
+  unread();
+  $('#txt').addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.shiftKey && window.matchMedia('(pointer:fine)').matches) { ev.preventDefault(); $('#cf').requestSubmit(); } });
+  $('#cf').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const t = $('#txt').value.trim(); if (!t) return;
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const m = { id, text: t, from: meName, uid: myUid(), room: '', at: new Date().toISOString() };
+    msgs.push(m); chatView('');
+    const { error } = await sb.from('docs').upsert({ col: 'messages', key: id, data: m, updated_at: new Date().toISOString() }, { onConflict: 'col,key' });
+    if (error) { msgs = msgs.filter((x) => x.id !== id); chatView(t); alertBox('Message non envoyé : ' + error.message); }
+  };
+}
+function alertBox(t) { const d = document.createElement('div'); d.className = 'err'; d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:80px;background:#131315;border:1px solid #E0312B;border-radius:12px;padding:10px'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 5000); }
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  if (t === 'chat') chatView(); else home(meEmail);
+}
+document.querySelectorAll('#nav button').forEach((b) => b.onclick = () => setTab(b.dataset.t));
 
 async function start() {
   clearInterval(timer);
@@ -187,17 +267,28 @@ async function start() {
   // Validation : contrôlée par le serveur (app_members) ; on lit seulement son propre statut pour l'afficher.
   const { data: me } = await sb.from('app_members').select('status').eq('email', email).maybeSingle();
   if (me && me.status !== 'ok') { pendingView(email); timer = setInterval(start, 60000); return; }
-  await home(email);
+  meEmail = email;
+  meName = String((session.user.user_metadata || {}).name || email.split('@')[0]);
+  $('#nav').hidden = false;
+  await loadMsgs();
+  if (tab === 'chat') chatView(); else await home(email);
+  unread();
   // Synchro en temps réel, comme l'appli : tout changement de l'événement est affiché aussitôt.
   if (live) sb.removeChannel(live);
   live = sb.channel('web-docs').on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'col=eq.settings' }, (p) => {
     const k = (p.new && p.new.key) || (p.old && p.old.key) || '';
-    if (k === 'event' || k === 'modeusers' || k.startsWith('event|')) { clearTimeout(liveT); liveT = setTimeout(() => home(email), 400); }
+    if (k === 'event' || k === 'modeusers' || k.startsWith('event|')) { clearTimeout(liveT); liveT = setTimeout(() => { if (tab === 'home') home(email); }, 400); }
+  }).on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'col=eq.messages' }, (p) => {
+    const m = p.new && p.new.data;
+    if (p.eventType === 'DELETE') { const k = p.old && p.old.key; msgs = msgs.filter((x) => x.id !== k); }
+    else if (m && !m.room && (m.text || m.photo)) { msgs = msgs.filter((x) => x.id !== m.id); msgs.push(m); msgs.sort((a, b) => String(a.at).localeCompare(String(b.at))); }
+    else return;
+    chatView();
   }).subscribe();
-  timer = setInterval(() => home(email), 300000);
+  timer = setInterval(async () => { await loadMsgs(); if (tab === 'home') home(email); else chatView(); }, 300000);
 }
 
-$('#out').onclick = async () => { if (live) sb.removeChannel(live); live = null; await sb.auth.signOut(); clearInterval(timer); loginView('in'); };
+$('#out').onclick = async () => { $('#nav').hidden = true; if (live) sb.removeChannel(live); live = null; await sb.auth.signOut(); clearInterval(timer); loginView('in'); };
 $('#reload').onclick = start;
 document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
 start();
