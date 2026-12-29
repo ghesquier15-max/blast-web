@@ -62,6 +62,9 @@ main{max-width:760px;margin:0 auto;padding:16px}
 .doc{display:block;padding:12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--fg);text-decoration:none;font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .doc small{display:block;color:var(--dim);font-weight:400;margin-top:4px}
 .infos{white-space:pre-wrap;color:var(--fg)}
+.fdr{font-size:14px;margin-top:8px;max-height:60vh;overflow:auto;padding:10px;border-radius:10px;background:var(--panel2)}
+.addr{margin-top:12px}
+summary{cursor:pointer}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -122,12 +125,12 @@ const fmtDate = (s) => { const d = s ? new Date(s) : null; return d && !isNaN(d)
 const driveId = (u) => (String(u).match(/[-\w]{25,}/) || [])[0];
 
 async function home(email) {
-  const { data: rows, error } = await sb.from('docs').select('key,data').eq('col', 'settings').in('key', ['modeusers', 'event']);
+  const { data: rows, error } = await sb.from('docs').select('key,data').eq('col', 'settings').in('key', ['modeusers', 'event', 'mode|' + email]);
   if (error) { app.innerHTML = `<div class="card"><p class="err">${esc(error.message)}</p></div>`; return; }
   const by = Object.fromEntries((rows || []).map((r) => [r.key, r.data || {}]));
   let e = by['event'] || {};
   // Mode donné à cette personne (ou à toute l'équipe) par le développeur : lieu fixe ou presta préparée.
-  const m = String((by['modeusers'] || {})[email] || '');
+  const m = String((by['modeusers'] || {})[email] || (by['mode|' + email] || {}).site || '');
   if (m.startsWith('v:') || m.startsWith('n:')) {
     const { data: r2 } = await sb.from('docs').select('data').eq('col', 'settings').eq('key', 'event|' + m).maybeSingle();
     if (r2 && r2.data && r2.data.name) e = r2.data;
@@ -151,16 +154,22 @@ function render(e) {
   }).map(([n, u]) => [(meta[u] && meta[u].name) || n, u]);
   const rows = (e.rows || []).filter((r) => r && (r.artist || r.s));
   const stages = [...new Set(rows.map((r) => r.stage || ''))];
-  const place = e.place || e.venue || '';
-  const q = encodeURIComponent(place);
+  // Adresses tirées de la feuille de route (publiées par l'appli), comme les boutons Waze de l'accueil.
+  const fp = e.fdrPlaces || {};
+  const nav = (label, addr, main) => { const q = encodeURIComponent(addr); return `<div class="addr"><div class="dim">${esc(label)}</div><div>${esc(addr)}</div><div class="row" style="margin-top:6px">
+      <a class="btn${main ? '' : ' ghost'}" href="https://waze.com/ul?q=${q}&navigate=yes">Waze</a>
+      <a class="btn ghost" href="https://maps.apple.com/?q=${q}">Plans</a>
+      <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${q}">Google Maps</a></div></div>`; };
+  const places = [fp.presta ? nav('Lieu de la presta', fp.presta, true) : '', fp.home ? nav('Logement (dodo)', fp.home, false) : ''].join('');
+  const place = places ? '' : (e.place || '');
   app.innerHTML = `
   <section class="hero"><h1>${esc(e.name)}</h1><div class="when">${esc(fmtDate(e.start))}</div>
-    ${place ? `<p style="margin:12px 0 4px">${esc(place)}</p><div class="row">
-      <a class="btn" href="https://waze.com/ul?q=${q}&navigate=yes">Waze</a>
-      <a class="btn ghost" href="https://maps.apple.com/?q=${q}">Plans</a>
-      <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${q}">Google Maps</a></div>` : ''}
+    ${places}${place ? nav('Lieu', place, true) : ''}
   </section>
-  ${e.fdr && e.fdr.u ? `<div class="card"><h2>Feuille de route</h2><a class="doc" href="${esc(e.fdr.u)}">${esc(e.fdr.n || 'Feuille de route')}<small>Ouvrir le document</small></a></div>` : ''}
+  ${e.fdr && e.fdr.u ? `<div class="card"><h2>Feuille de route</h2>
+      ${e.fdrText ? `<details open><summary class="dim">${esc(e.fdr.n || 'Feuille de route')}</summary><div class="infos fdr">${esc(e.fdrText)}</div></details>` : ''}
+      <a class="doc" style="margin-top:10px" href="${esc(e.fdr.u)}">${esc(e.fdr.n || 'Feuille de route')}<small>Ouvrir le document</small></a></div>` : ''}
+  ${!rows.length && e.noTT ? `<div class="card"><h2>Timetable</h2><p class="muted">Pas encore de timetable.</p></div>` : ''}
   ${rows.length ? `<div class="card"><h2>Timetable</h2>${stages.map((st) => `
       ${stages.length > 1 || st ? `<div class="stage">${esc(st)}</div>` : ''}
       <div class="tt">${rows.filter((r) => (r.stage || '') === st).map((r) => `<div class="h">${esc(r.s || '')}</div><div>${esc(r.artist || '')}</div>`).join('')}</div>`).join('')}</div>` : ''}
