@@ -75,7 +75,7 @@ const sb = supabase.createClient(URL_, KEY_, {auth:{persistSession:true,autoRefr
 const app = document.getElementById('app');
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let timer = null;
+let timer = null, live = null, liveT = null;
 
 function loginView(mode = 'in', msg = '') {
   $('#out').hidden = true; $('#reload').hidden = true;
@@ -166,7 +166,7 @@ function render(e) {
       <div class="tt">${rows.filter((r) => (r.stage || '') === st).map((r) => `<div class="h">${esc(r.s || '')}</div><div>${esc(r.artist || '')}</div>`).join('')}</div>`).join('')}</div>` : ''}
   ${e.infos ? `<div class="card"><h2>Infos</h2><div class="infos">${esc(e.infos)}</div></div>` : ''}
   ${docs.length ? `<div class="card"><h2>Documents</h2><div class="docs">${docs.map(([n, u]) => `<a class="doc" href="${esc(u)}">${esc(n)}<small>${driveId(u) ? 'Google Drive' : 'Lien'}</small></a>`).join('')}</div></div>` : ''}
-  <p class="dim" style="text-align:center">Lecture seule · mis à jour à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</p>`;
+  <p class="dim" style="text-align:center">Lecture seule · synchronisé en temps réel · ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</p>`;
 }
 
 async function start() {
@@ -179,10 +179,16 @@ async function start() {
   const { data: me } = await sb.from('app_members').select('status').eq('email', email).maybeSingle();
   if (me && me.status !== 'ok') { pendingView(email); timer = setInterval(start, 60000); return; }
   await home(email);
-  timer = setInterval(() => home(email), 60000);
+  // Synchro en temps réel, comme l'appli : tout changement de l'événement est affiché aussitôt.
+  if (live) sb.removeChannel(live);
+  live = sb.channel('web-docs').on('postgres_changes', { event: '*', schema: 'public', table: 'docs', filter: 'col=eq.settings' }, (p) => {
+    const k = (p.new && p.new.key) || (p.old && p.old.key) || '';
+    if (k === 'event' || k === 'modeusers' || k.startsWith('event|')) { clearTimeout(liveT); liveT = setTimeout(() => home(email), 400); }
+  }).subscribe();
+  timer = setInterval(() => home(email), 300000);
 }
 
-$('#out').onclick = async () => { await sb.auth.signOut(); clearInterval(timer); loginView('in'); };
+$('#out').onclick = async () => { if (live) sb.removeChannel(live); live = null; await sb.auth.signOut(); clearInterval(timer); loginView('in'); };
 $('#reload').onclick = start;
 document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
 start();
