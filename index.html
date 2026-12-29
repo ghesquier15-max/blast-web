@@ -9,15 +9,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BLAST">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
 <style>
 /* BLAST — accès web en lecture (iPhone). Même compte que l'appli ; un nouveau compte attend la validation d'un
    développeur (table app_members, contrôlée par le serveur). Aucune écriture dans les données de l'équipe. */
+@font-face{font-family:BlastTitle;src:url(BlastTitle.ttf) format('truetype');font-display:swap}
 :root{--bg:#09090A;--panel:#131315;--panel2:#1C1C1F;--line:#26262A;--fg:#F1EEE9;--muted:#A6A29B;--dim:#6C6964;--red:#E0312B;--redhi:#FF5A52;--ok:#63D38A;--warn:#F2B33D}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
-h1,h2,.brand{font-family:"Saira Condensed",Impact,sans-serif;font-style:italic;font-weight:800;letter-spacing:.02em;margin:0}
+h1,h2{font-family:BlastTitle,Impact,sans-serif;letter-spacing:.04em;margin:0;font-weight:400}
 a{color:var(--redhi)}
 button,input{font:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -26,8 +29,9 @@ button,input{font:inherit}
 <body>
 <style>
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(#09090Aee,#09090Acc);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.brand{font-size:30px;line-height:1}
-.brand b{color:var(--red)}
+.brand{display:flex;flex-direction:column;gap:3px}
+.brand img{height:30px;width:auto;display:block}
+.brand span{font:700 9px/1 Inter,sans-serif;letter-spacing:.28em;color:var(--muted)}
 header .sp{flex:1}
 header button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:8px 12px;min-height:40px}
 main{max-width:760px;margin:0 auto;padding:16px}
@@ -46,7 +50,7 @@ main{max-width:760px;margin:0 auto;padding:16px}
 .tabs button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-weight:700}
 .tabs button.on{background:var(--red);color:#fff;border-color:var(--red)}
 </style>
-<header><div class="brand">B<b>L</b>AST</div><div class="sp"></div><button id="reload" hidden>Actualiser</button><button id="out" hidden>Déconnexion</button></header>
+<header><div class="brand"><img src="logo.png" alt="BLAST"><span>GESTION DU PARC</span></div><div class="sp"></div><button id="reload" hidden>Actualiser</button><button id="out" hidden>Déconnexion</button></header>
 <main id="app"><div class="card"><p class="muted">Chargement…</p></div></main>
 
 <style>
@@ -54,7 +58,7 @@ main{max-width:760px;margin:0 auto;padding:16px}
 .hero h1{font-size:clamp(30px,8vw,46px);line-height:1.05}
 .hero .when{color:var(--muted);margin-top:6px}
 .tt{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
-.tt .h{font-family:"Saira Condensed",sans-serif;font-style:italic;font-weight:700;font-size:20px;color:var(--redhi);white-space:nowrap}
+.tt .h{font-family:BlastTitle,sans-serif;font-size:17px;color:var(--redhi);white-space:nowrap}
 .stage{font-size:12px;letter-spacing:.08em;color:var(--dim);margin:12px 0 6px;text-transform:uppercase}
 .docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .doc{display:block;padding:12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--fg);text-decoration:none;font-size:14px;font-weight:600;overflow-wrap:anywhere}
