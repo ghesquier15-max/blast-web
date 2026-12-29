@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BLAST · Accueil</title>
+<meta name="theme-color" content="#09090A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BLAST">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* BLAST — accès web en lecture (iPhone). Même compte que l'appli ; un nouveau compte attend la validation d'un
+   développeur (table app_members, contrôlée par le serveur). Aucune écriture dans les données de l'équipe. */
+:root{--bg:#09090A;--panel:#131315;--panel2:#1C1C1F;--line:#26262A;--fg:#F1EEE9;--muted:#A6A29B;--dim:#6C6964;--red:#E0312B;--redhi:#FF5A52;--ok:#63D38A;--warn:#F2B33D}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+h1,h2,.brand{font-family:"Saira Condensed",Impact,sans-serif;font-style:italic;font-weight:800;letter-spacing:.02em;margin:0}
+a{color:var(--redhi)}
+button,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(#09090Aee,#09090Acc);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{font-size:30px;line-height:1}
+.brand b{color:var(--red)}
+header .sp{flex:1}
+header button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:8px 12px;min-height:40px}
+main{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{font-size:20px;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.card h2::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red)}
+.muted{color:var(--muted)}.dim{color:var(--dim);font-size:13px}
+.field{display:block;margin-bottom:12px}
+.field span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field input{width:100%;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--fg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border-radius:12px;border:0;background:var(--red);color:#fff;font-weight:700;text-decoration:none;cursor:pointer}
+.btn.ghost{background:var(--panel2);color:var(--fg);border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.err{color:var(--redhi);font-size:14px;min-height:20px;margin:6px 0}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-weight:700}
+.tabs button.on{background:var(--red);color:#fff;border-color:var(--red)}
+</style>
+<header><div class="brand">B<b>L</b>AST</div><div class="sp"></div><button id="reload" hidden>Actualiser</button><button id="out" hidden>Déconnexion</button></header>
+<main id="app"><div class="card"><p class="muted">Chargement…</p></div></main>
+
+<style>
+.hero{padding:20px 16px;border-radius:16px;background:radial-gradient(120% 140% at 0% 0%,#3a0d0b 0%,#131315 60%);border:1px solid var(--line);margin-bottom:14px}
+.hero h1{font-size:clamp(30px,8vw,46px);line-height:1.05}
+.hero .when{color:var(--muted);margin-top:6px}
+.tt{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
+.tt .h{font-family:"Saira Condensed",sans-serif;font-style:italic;font-weight:700;font-size:20px;color:var(--redhi);white-space:nowrap}
+.stage{font-size:12px;letter-spacing:.08em;color:var(--dim);margin:12px 0 6px;text-transform:uppercase}
+.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.doc{display:block;padding:12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);color:var(--fg);text-decoration:none;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.doc small{display:block;color:var(--dim);font-weight:400;margin-top:4px}
+.infos{white-space:pre-wrap;color:var(--fg)}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+// Serveur de l'équipe : adresse et clé PUBLIQUE (« publishable », la même que dans l'appli). Les données restent
+// protégées par le serveur : seul un compte validé par un développeur peut les lire.
+const URL_ = 'https://iyxkcjtbdpqnqmylfpxj.supabase.co';
+const KEY_ = 'sb_publishable_SRzElFmZ9YpKRP5rA4I1Rw_-Pfy8vOR';
+const sb = supabase.createClient(URL_, KEY_, {auth:{persistSession:true,autoRefreshToken:true}});
+const app = document.getElementById('app');
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let timer = null;
+
+function loginView(mode = 'in', msg = '') {
+  $('#out').hidden = true; $('#reload').hidden = true;
+  app.innerHTML = `
+  <div class="card">
+    <div class="tabs"><button id="tIn" class="${mode==='in'?'on':''}">Se connecter</button><button id="tUp" class="${mode==='up'?'on':''}">Créer un compte</button></div>
+    <form id="f">
+      ${mode==='up' ? '<label class="field"><span>Votre nom</span><input id="name" autocomplete="name" required></label>' : ''}
+      <label class="field"><span>E-mail</span><input id="mail" type="email" autocomplete="email" required></label>
+      <label class="field"><span>Mot de passe</span><input id="pw" type="password" autocomplete="${mode==='up'?'new-password':'current-password'}" minlength="6" required></label>
+      <div class="err" id="err">${esc(msg)}</div>
+      <button class="btn" style="width:100%">${mode==='up' ? 'Demander l\'accès' : 'Entrer'}</button>
+    </form>
+    <p class="dim">${mode==='up' ? 'Votre demande arrive chez un développeur BLAST, qui la valide. Vous revenez ensuite sur ce même lien avec votre e-mail et votre mot de passe.' : 'Le même compte que l\'application BLAST.'}</p>
+  </div>`;
+  $('#tIn').onclick = () => loginView('in');
+  $('#tUp').onclick = () => loginView('up');
+  $('#f').onsubmit = async (e) => {
+    e.preventDefault();
+    const mail = $('#mail').value.trim().toLowerCase(), pw = $('#pw').value;
+    $('#err').textContent = '…';
+    if (mode === 'up') {
+      const name = $('#name').value.trim();
+      const { data, error } = await sb.auth.signUp({ email: mail, password: pw, options: { data: { name } } });
+      if (error) { $('#err').textContent = /registered|already/i.test(error.message) ? 'Ce compte existe déjà : connectez-vous.' : error.message; return; }
+      if (!data.session) { loginView('in', 'Compte créé. Ouvrez le lien reçu par e-mail pour confirmer votre adresse, puis connectez-vous.'); return; }
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email: mail, password: pw });
+      if (error) { $('#err').textContent = /invalid/i.test(error.message) ? 'E-mail ou mot de passe incorrect.' : error.message; return; }
+    }
+    start();
+  };
+}
+
+function pendingView(email) {
+  app.innerHTML = `<div class="card"><h2>En attente de validation</h2>
+    <p>Votre demande d'accès (${esc(email)}) a été envoyée à un développeur BLAST.</p>
+    <p class="muted">Revenez sur ce lien une fois validé : vous serez reconnecté automatiquement.</p>
+    <button class="btn ghost" id="again">Vérifier maintenant</button></div>`;
+  $('#again').onclick = start;
+}
+
+const fmtDate = (s) => { const d = s ? new Date(s) : null; return d && !isNaN(d) ? d.toLocaleString('fr-FR', { weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' }) : ''; };
+const driveId = (u) => (String(u).match(/[-\w]{25,}/) || [])[0];
+
+async function home(email) {
+  const { data: rows, error } = await sb.from('docs').select('key,data').eq('col', 'settings').in('key', ['modeusers', 'event']);
+  if (error) { app.innerHTML = `<div class="card"><p class="err">${esc(error.message)}</p></div>`; return; }
+  const by = Object.fromEntries((rows || []).map((r) => [r.key, r.data || {}]));
+  let e = by['event'] || {};
+  // Mode donné à cette personne (ou à toute l'équipe) par le développeur : lieu fixe ou presta préparée.
+  const m = String((by['modeusers'] || {})[email] || '');
+  if (m.startsWith('v:') || m.startsWith('n:')) {
+    const { data: r2 } = await sb.from('docs').select('data').eq('col', 'settings').eq('key', 'event|' + m).maybeSingle();
+    if (r2 && r2.data && r2.data.name) e = r2.data;
+  }
+  render(e);
+}
+
+function render(e) {
+  if (!e || !e.name || e.off === true) { app.innerHTML = `<div class="card"><h2>Pas d'événement en cours</h2><p class="muted">L'accueil de la prochaine prestation s'affichera ici.</p></div>`; return; }
+  const meta = e.docMeta || {};
+  const seen = new Set();
+  const docs = [
+    ...((e.techDocs || []).map((d) => [d.n, d.u])),
+    ...((e.docs || []).map((d) => [d.n, d.u])),
+    ...((e.localDocs || []).map((d) => [d.n, d.u])),
+    ...((e.links || []).map((l) => { const i = String(l).indexOf('|'); return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : [l, l]; })),
+  ].filter(([n, u]) => {
+    if (!u || seen.has(u)) return false; seen.add(u);
+    const mm = meta[u] || {};
+    return mm.hide !== true && (!mm.vis || mm.vis === 'all' || mm.vis === 'users');
+  }).map(([n, u]) => [(meta[u] && meta[u].name) || n, u]);
+  const rows = (e.rows || []).filter((r) => r && (r.artist || r.s));
+  const stages = [...new Set(rows.map((r) => r.stage || ''))];
+  const place = e.place || e.venue || '';
+  const q = encodeURIComponent(place);
+  app.innerHTML = `
+  <section class="hero"><h1>${esc(e.name)}</h1><div class="when">${esc(fmtDate(e.start))}</div>
+    ${place ? `<p style="margin:12px 0 4px">${esc(place)}</p><div class="row">
+      <a class="btn" href="https://waze.com/ul?q=${q}&navigate=yes">Waze</a>
+      <a class="btn ghost" href="https://maps.apple.com/?q=${q}">Plans</a>
+      <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&query=${q}">Google Maps</a></div>` : ''}
+  </section>
+  ${e.fdr && e.fdr.u ? `<div class="card"><h2>Feuille de route</h2><a class="doc" href="${esc(e.fdr.u)}">${esc(e.fdr.n || 'Feuille de route')}<small>Ouvrir le document</small></a></div>` : ''}
+  ${rows.length ? `<div class="card"><h2>Timetable</h2>${stages.map((st) => `
+      ${stages.length > 1 || st ? `<div class="stage">${esc(st)}</div>` : ''}
+      <div class="tt">${rows.filter((r) => (r.stage || '') === st).map((r) => `<div class="h">${esc(r.s || '')}</div><div>${esc(r.artist || '')}</div>`).join('')}</div>`).join('')}</div>` : ''}
+  ${e.infos ? `<div class="card"><h2>Infos</h2><div class="infos">${esc(e.infos)}</div></div>` : ''}
+  ${docs.length ? `<div class="card"><h2>Documents</h2><div class="docs">${docs.map(([n, u]) => `<a class="doc" href="${esc(u)}">${esc(n)}<small>${driveId(u) ? 'Google Drive' : 'Lien'}</small></a>`).join('')}</div></div>` : ''}
+  <p class="dim" style="text-align:center">Lecture seule · mis à jour à ${new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</p>`;
+}
+
+async function start() {
+  clearInterval(timer);
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { loginView('in'); return; }
+  const email = String(session.user.email || '').toLowerCase();
+  $('#out').hidden = false; $('#reload').hidden = false;
+  // Validation : contrôlée par le serveur (app_members) ; on lit seulement son propre statut pour l'afficher.
+  const { data: me } = await sb.from('app_members').select('status').eq('email', email).maybeSingle();
+  if (me && me.status !== 'ok') { pendingView(email); timer = setInterval(start, 60000); return; }
+  await home(email);
+  timer = setInterval(() => home(email), 60000);
+}
+
+$('#out').onclick = async () => { await sb.auth.signOut(); clearInterval(timer); loginView('in'); };
+$('#reload').onclick = start;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
+start();
+}
+</script>
+</body>
+</html>
